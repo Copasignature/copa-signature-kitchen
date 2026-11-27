@@ -1,0 +1,26 @@
+name: Update Rio weather
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/weather.yml'
+permissions:
+  contents: write
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch weather
+        run: |
+          curl --fail --retry 3 --max-time 30 'https://api.open-meteo.com/v1/forecast?latitude=-22.97&longitude=-43.19&current_weather=true&timezone=America%2FSao_Paulo' -o /tmp/weather.json
+          jq -e '.current_weather | (.temperature | type == "number") and (.weathercode | type == "number") and (.time | type == "string")' /tmp/weather.json
+          cp /tmp/weather.json weather.json
+      - name: Commit weather
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add weather.json
+          git diff --cached --quiet || (git commit -m 'Update Rio weather' && git push)
